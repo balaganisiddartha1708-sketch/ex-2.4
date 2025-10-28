@@ -1,0 +1,350 @@
+A.
+
+import java.sql.*;
+
+public class FetchEmployeeData{
+public static void main(String[] args){
+String url="jdbc:mysql://localhost:3306/companydb";
+String user="root";
+String password="";
+
+try{
+Class.forName("com.mysql.cj.jdbc.Driver");
+Connection con=DriverManager.getConnection(url,user,password);
+System.out.println("Connected to the database successfully!");
+
+String query="SELECT EmpID, Name, Salary FROM Employee";
+Statement stmt=con.createStatement();
+ResultSet rs=stmt.executeQuery(query);
+
+System.out.println("\n--- Employee Records ---");
+while(rs.next()){
+int id=rs.getInt("EmpID");
+String name=rs.getString("Name");
+double salary=rs.getDouble("Salary");
+System.out.println("EmpID: "+id+" | Name: "+name+" | Salary: "+salary);
+}
+
+rs.close();
+stmt.close();
+con.close();
+System.out.println("\nConnection closed.");
+}catch(Exception e){
+System.out.println("Error: "+e.getMessage());
+}
+}
+}
+
+
+
+B.
+
+import java.sql.*;
+import java.util.*;
+
+public class ProductCRUD{
+public static void main(String[] args){
+String url="jdbc:mysql://localhost:3306/companydb";
+String user="root";
+String password="";
+Scanner sc=new Scanner(System.in);
+
+try{
+Class.forName("com.mysql.cj.jdbc.Driver");
+Connection con=DriverManager.getConnection(url,user,password);
+System.out.println("Connected to the database successfully!");
+
+while(true){
+System.out.println("\n--- Product Management System ---");
+System.out.println("1. Add Product");
+System.out.println("2. View All Products");
+System.out.println("3. Update Product");
+System.out.println("4. Delete Product");
+System.out.println("5. Exit");
+System.out.print("Enter your choice: ");
+int choice=sc.nextInt();
+
+switch(choice){
+case 1:
+try{
+System.out.print("Enter Product ID: ");
+int id=sc.nextInt();
+sc.nextLine();
+System.out.print("Enter Product Name: ");
+String name=sc.nextLine();
+System.out.print("Enter Price: ");
+double price=sc.nextDouble();
+System.out.print("Enter Quantity: ");
+int qty=sc.nextInt();
+
+String insertQuery="INSERT INTO Product(ProductID,ProductName,Price,Quantity) VALUES(?,?,?,?)";
+PreparedStatement ps=con.prepareStatement(insertQuery);
+ps.setInt(1,id);
+ps.setString(2,name);
+ps.setDouble(3,price);
+ps.setInt(4,qty);
+int rows=ps.executeUpdate();
+System.out.println(rows+" product(s) inserted successfully!");
+ps.close();
+}catch(Exception e){
+System.out.println("Error inserting product: "+e.getMessage());
+}
+break;
+
+case 2:
+try{
+String selectQuery="SELECT * FROM Product";
+Statement stmt=con.createStatement();
+ResultSet rs=stmt.executeQuery(selectQuery);
+System.out.println("\n--- Product List ---");
+while(rs.next()){
+System.out.println("ID: "+rs.getInt("ProductID")+" | Name: "+rs.getString("ProductName")+" | Price: "+rs.getDouble("Price")+" | Quantity: "+rs.getInt("Quantity"));
+}
+rs.close();
+stmt.close();
+}catch(Exception e){
+System.out.println("Error fetching data: "+e.getMessage());
+}
+break;
+
+case 3:
+try{
+con.setAutoCommit(false);
+System.out.print("Enter Product ID to Update: ");
+int uid=sc.nextInt();
+System.out.print("Enter new Price: ");
+double newPrice=sc.nextDouble();
+System.out.print("Enter new Quantity: ");
+int newQty=sc.nextInt();
+
+String updateQuery="UPDATE Product SET Price=?, Quantity=? WHERE ProductID=?";
+PreparedStatement ps=con.prepareStatement(updateQuery);
+ps.setDouble(1,newPrice);
+ps.setInt(2,newQty);
+ps.setInt(3,uid);
+int rows=ps.executeUpdate();
+if(rows>0){
+con.commit();
+System.out.println("Product updated successfully!");
+}else{
+con.rollback();
+System.out.println("No product found with given ID!");
+}
+ps.close();
+con.setAutoCommit(true);
+}catch(Exception e){
+System.out.println("Error updating product: "+e.getMessage());
+}
+break;
+
+case 4:
+try{
+con.setAutoCommit(false);
+System.out.print("Enter Product ID to Delete: ");
+int did=sc.nextInt();
+
+String deleteQuery="DELETE FROM Product WHERE ProductID=?";
+PreparedStatement ps=con.prepareStatement(deleteQuery);
+ps.setInt(1,did);
+int rows=ps.executeUpdate();
+if(rows>0){
+con.commit();
+System.out.println("Product deleted successfully!");
+}else{
+con.rollback();
+System.out.println("No product found with given ID!");
+}
+ps.close();
+con.setAutoCommit(true);
+}catch(Exception e){
+System.out.println("Error deleting product: "+e.getMessage());
+}
+break;
+
+case 5:
+System.out.println("Exiting... Goodbye!");
+con.close();
+sc.close();
+System.exit(0);
+break;
+
+default:
+System.out.println("Invalid choice! Try again.");
+}
+}
+}catch(Exception e){
+System.out.println("Database connection error: "+e.getMessage());
+}
+}
+}
+
+
+C.
+
+import java.sql.*;
+import java.util.*;
+
+// Model Class
+class Student{
+int studentID;
+String name;
+String department;
+double marks;
+
+Student(int studentID,String name,String department,double marks){
+this.studentID=studentID;
+this.name=name;
+this.department=department;
+this.marks=marks;
+}
+}
+
+// Controller Class
+class StudentDAO{
+String url="jdbc:mysql://localhost:3306/schooldb";
+String user="root";
+String password="";
+
+public Connection connect() throws SQLException{
+return DriverManager.getConnection(url,user,password);
+}
+
+public void addStudent(Student s){
+try(Connection con=connect()){
+String query="INSERT INTO Student(StudentID,Name,Department,Marks) VALUES(?,?,?,?)";
+PreparedStatement ps=con.prepareStatement(query);
+ps.setInt(1,s.studentID);
+ps.setString(2,s.name);
+ps.setString(3,s.department);
+ps.setDouble(4,s.marks);
+ps.executeUpdate();
+System.out.println("Student added successfully!");
+}catch(Exception e){
+System.out.println("Error adding student: "+e.getMessage());
+}
+}
+
+public void viewStudents(){
+try(Connection con=connect()){
+String query="SELECT * FROM Student";
+Statement st=con.createStatement();
+ResultSet rs=st.executeQuery(query);
+System.out.println("\n--- Student Records ---");
+while(rs.next()){
+System.out.println("ID: "+rs.getInt("StudentID")+" | Name: "+rs.getString("Name")+" | Dept: "+rs.getString("Department")+" | Marks: "+rs.getDouble("Marks"));
+}
+rs.close();
+st.close();
+}catch(Exception e){
+System.out.println("Error fetching records: "+e.getMessage());
+}
+}
+
+public void updateStudent(int id,double marks){
+try(Connection con=connect()){
+String query="UPDATE Student SET Marks=? WHERE StudentID=?";
+PreparedStatement ps=con.prepareStatement(query);
+ps.setDouble(1,marks);
+ps.setInt(2,id);
+int rows=ps.executeUpdate();
+if(rows>0){
+System.out.println("Student updated successfully!");
+}else{
+System.out.println("No student found with given ID!");
+}
+ps.close();
+}catch(Exception e){
+System.out.println("Error updating student: "+e.getMessage());
+}
+}
+
+public void deleteStudent(int id){
+try(Connection con=connect()){
+String query="DELETE FROM Student WHERE StudentID=?";
+PreparedStatement ps=con.prepareStatement(query);
+ps.setInt(1,id);
+int rows=ps.executeUpdate();
+if(rows>0){
+System.out.println("Student deleted successfully!");
+}else{
+System.out.println("No student found with given ID!");
+}
+ps.close();
+}catch(Exception e){
+System.out.println("Error deleting student: "+e.getMessage());
+}
+}
+}
+
+// View Class (Main UI)
+public class StudentManagementApp{
+public static void main(String[] args){
+Scanner sc=new Scanner(System.in);
+StudentDAO dao=new StudentDAO();
+
+try{
+Class.forName("com.mysql.cj.jdbc.Driver");
+System.out.println("Connected to MySQL successfully!");
+}catch(Exception e){
+System.out.println("Driver not found: "+e.getMessage());
+}
+
+while(true){
+System.out.println("\n--- Student Management System ---");
+System.out.println("1. Add Student");
+System.out.println("2. View All Students");
+System.out.println("3. Update Student Marks");
+System.out.println("4. Delete Student");
+System.out.println("5. Exit");
+System.out.print("Enter your choice: ");
+int choice=sc.nextInt();
+
+switch(choice){
+case 1:
+System.out.print("Enter Student ID: ");
+int id=sc.nextInt();
+sc.nextLine();
+System.out.print("Enter Name: ");
+String name=sc.nextLine();
+System.out.print("Enter Department: ");
+String dept=sc.nextLine();
+System.out.print("Enter Marks: ");
+double marks=sc.nextDouble();
+Student s=new Student(id,name,dept,marks);
+dao.addStudent(s);
+break;
+
+case 2:
+dao.viewStudents();
+break;
+
+case 3:
+System.out.print("Enter Student ID to update: ");
+int uid=sc.nextInt();
+System.out.print("Enter new Marks: ");
+double newMarks=sc.nextDouble();
+dao.updateStudent(uid,newMarks);
+break;
+
+case 4:
+System.out.print("Enter Student ID to delete: ");
+int did=sc.nextInt();
+dao.deleteStudent(did);
+break;
+
+case 5:
+System.out.println("Exiting... Goodbye!");
+sc.close();
+System.exit(0);
+break;
+
+default:
+System.out.println("Invalid choice! Please try again.");
+}
+}
+}
+}
+
+
+
+
